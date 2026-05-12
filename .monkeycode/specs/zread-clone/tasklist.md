@@ -84,3 +84,12 @@
 - [x] 12.1 配置 Cloudflare Pages 部署
 - [x] 12.2 配置 Workers 自定义域名（可选）
 - [x] 12.3 创建部署文档
+
+## Phase 13: LLM Wiki 技术集成
+
+- [x] 13.1 实现 useWiki composable（Wiki 构建、存储、查询）
+- [x] 13.2 添加 Wiki 编译和查询提示词
+- [x] 13.3 修改 useAnalyzer 集成 Wiki 流程
+- [x] 13.4 修改 TreeView 添加 Wiki 模式选项
+- [x] 13.5 修改 ChatPanel 基于 Wiki 问答
+- [x] 13.6 添加 Wiki 相关单元测试

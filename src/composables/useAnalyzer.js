@@ -7,9 +7,11 @@ import {
   buildSummaryPrompt 
 } from '../utils/promptBuilder'
 import { estimateTokens, canFitInContext } from '../utils/tokenCounter'
+import { useWiki } from './useWiki'
 
 export function useAnalyzer() {
   const configStore = useConfigStore()
+  const { buildWikiFromCode, loadWiki, wiki: wikiData } = useWiki()
   
   const progress = ref({
     current: 0,
@@ -23,7 +25,7 @@ export function useAnalyzer() {
   const error = ref(null)
   const isAnalyzing = ref(false)
 
-  async function analyze(repoInfo, filePaths, mode = 'simple') {
+  async function analyze(repoInfo, filePaths, mode = 'simple', useWikiMode = false) {
     isAnalyzing.value = true
     error.value = null
     result.value = ''
@@ -64,22 +66,35 @@ export function useAnalyzer() {
 
       progress.value = {
         current: 0,
-        total: 1,
+        total: useWikiMode ? 2 : 1,
         stage: 'analyzing',
-        message: '正在分析代码...'
+        message: useWikiMode ? '正在编译 Wiki 知识库...' : '正在分析代码...'
       }
 
-      if (mode === 'simple') {
+      let wikiContent = null
+      
+      if (useWikiMode) {
+        wikiContent = await buildWikiKnowledge(repoInfo, fileContents)
+        
+        progress.value = {
+          current: 1,
+          total: 2,
+          stage: 'analyzing',
+          message: '正在基于 Wiki 生成文档...'
+        }
+        
+        result.value = await generateDocFromWiki(repoInfo, wikiContent)
+      } else if (mode === 'simple') {
         result.value = await analyzeSimple(repoInfo, fileContents)
       } else {
         result.value = await analyzeDeep(repoInfo, fileContents)
       }
 
       progress.value = {
-        current: 1,
-        total: 1,
+        current: useWikiMode ? 2 : 1,
+        total: useWikiMode ? 2 : 1,
         stage: 'done',
-        message: '分析完成!'
+        message: useWikiMode ? 'Wiki 编译和文档生成完成!' : '分析完成!'
       }
 
     } catch (e) {
@@ -135,6 +150,54 @@ export function useAnalyzer() {
     const summary = await callLLM(summaryPrompt)
     
     return summary
+  }
+
+  async function buildWikiKnowledge(repoInfo, fileContents) {
+    let wikiContent = ''
+    
+    await buildWikiFromCode(
+      repoInfo.owner,
+      repoInfo.repo,
+      fileContents,
+      (content) => {
+        wikiContent = content
+        progress.value = {
+          current: 0,
+          total: 2,
+          stage: 'analyzing',
+          message: '正在编译 Wiki 知识库...'
+        }
+      }
+    )
+    
+    return wikiContent
+  }
+
+  async function generateDocFromWiki(repoInfo, wikiContent) {
+    const prompt = `基于以下 Wiki 知识库，生成一份用户友好的项目文档。
+
+## 仓库信息
+- 名称: ${repoInfo.fullName}
+- 描述: ${repoInfo.description || '无'}
+
+## Wiki 知识库
+
+${wikiContent}
+
+## 输出要求
+
+生成包含以下部分的文档：
+1. 项目概述
+2. 技术栈
+3. 架构设计
+4. 核心模块
+5. 快速开始
+6. API 文档（如有）
+
+要求简洁清晰，适合新开发者快速上手。
+`
+
+    return await callLLM(prompt)
   }
 
   function groupFilesByModule(fileContents) {

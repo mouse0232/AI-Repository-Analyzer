@@ -23,7 +23,7 @@
 
       <template v-else>
         <MarkdownRenderer :content="document" />
-        <ChatPanel :document="document" />
+        <ChatPanel :document="document" :wiki-content="wikiContent" />
       </template>
     </div>
   </div>
@@ -35,12 +35,16 @@ import { useRoute, useRouter } from 'vue-router'
 import TocSidebar from '../components/TocSidebar.vue'
 import MarkdownRenderer from '../components/MarkdownRenderer.vue'
 import ChatPanel from '../components/ChatPanel.vue'
+import { useWiki } from '../composables/useWiki'
 
 const route = useRoute()
 const router = useRouter()
+const { loadWiki, wiki: wikiData } = useWiki()
+
 const owner = route.params.owner
 const repo = route.params.repo
 const document = ref('')
+const wikiContent = ref('')
 const toc = ref([])
 const loading = ref(true)
 const error = ref(null)
@@ -89,6 +93,11 @@ onMounted(async () => {
       document.getElementById('heading-0')?.scrollIntoView({ behavior: 'smooth' })
     } else {
       error.value = '未找到该仓库的分析文档'
+    }
+    
+    const wiki = loadWiki(owner, repo)
+    if (wiki) {
+      wikiContent.value = wiki.content
     }
   } catch (e) {
     error.value = '加载文档失败: ' + e.message

@@ -58,6 +58,15 @@
             <span class="radio-hint">逐模块详细分析（适合大仓库）</span>
           </label>
         </div>
+        <div class="wiki-toggle">
+          <label class="checkbox-label">
+            <input type="checkbox" v-model="useWikiMode" />
+            <span class="checkbox-text">
+              <strong>启用 Wiki 模式</strong>
+              <span class="checkbox-hint">编译知识库，后续问答节省 80% token</span>
+            </span>
+          </label>
+        </div>
         <button 
           class="btn-primary" 
           @click="startAnalyze" 
@@ -90,6 +99,7 @@ const { repoInfo, fileTree, loading, error, loadRepoInfo, loadFileTree } = useGi
 const owner = route.params.owner
 const repo = route.params.repo
 const analyzeMode = ref('simple')
+const useWikiMode = ref(false)
 
 const selectedCount = computed(() => countCheckedFiles(fileTree.value))
 
@@ -155,7 +165,8 @@ async function startAnalyze() {
     params: { owner, repo },
     query: {
       mode: analyzeMode.value,
-      paths: JSON.stringify(selectedPaths)
+      paths: JSON.stringify(selectedPaths),
+      useWiki: useWikiMode.value ? 'true' : 'false'
     }
   })
 }
@@ -370,6 +381,42 @@ onMounted(() => {
 .radio-hint {
   font-size: 12px;
   color: #a0aec0;
+}
+
+.wiki-toggle {
+  margin-top: 10px;
+  padding-top: 15px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 10px;
+  background: #f0fff4;
+  border: 1px solid #c6f6d5;
+  border-radius: 6px;
+}
+
+.checkbox-label:hover {
+  background: #e6fffa;
+}
+
+.checkbox-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.checkbox-text strong {
+  color: #38a169;
+  font-size: 14px;
+}
+
+.checkbox-hint {
+  font-size: 12px;
+  color: #718096;
 }
 
 .empty {

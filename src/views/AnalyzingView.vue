@@ -62,6 +62,7 @@ const { addRecord } = useLocalStorage()
 const owner = route.params.owner
 const repo = route.params.repo
 const mode = route.query.mode || 'simple'
+const useWiki = route.query.useWiki === 'true'
 const filePaths = ref([])
 
 const progressPercent = computed(() => {
@@ -109,7 +110,7 @@ async function startAnalysis() {
     language: 'Unknown'
   }
 
-  const document = await analyze(repoInfo, filePaths.value, mode)
+  const document = await analyze(repoInfo, filePaths.value, mode, useWiki)
   
   if (document && !shouldCancel) {
     const record = {
@@ -123,6 +124,7 @@ async function startAnalysis() {
         stars: repoInfo.stars || 0
       },
       mode,
+      useWiki,
       selectedFiles: filePaths.value,
       document,
       createdAt: Date.now()

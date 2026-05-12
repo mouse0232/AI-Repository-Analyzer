@@ -46,6 +46,10 @@ const props = defineProps({
   document: {
     type: String,
     required: true
+  },
+  wikiContent: {
+    type: String,
+    default: ''
   }
 })
 
@@ -78,6 +82,14 @@ async function sendMessage() {
   try {
     const { baseUrl, apiKey, modelName } = configStore.llm
 
+    let systemContent = ''
+    
+    if (props.wikiContent) {
+      systemContent = `你是一个代码知识库问答助手。基于以下 Wiki 知识库回答用户问题：\n\n${props.wikiContent}`
+    } else {
+      systemContent = `你是一个代码分析助手。以下是项目文档：\n\n${props.document.substring(0, 8000)}`
+    }
+
     const response = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -89,7 +101,7 @@ async function sendMessage() {
         messages: [
           {
             role: 'system',
-            content: `你是一个代码分析助手。以下是项目文档：\n\n${props.document.substring(0, 8000)}`
+            content: systemContent
           },
           {
             role: 'user',
